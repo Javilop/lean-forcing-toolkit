@@ -1,0 +1,72 @@
+name: BV package (Lean 4.36.0) build, sorry scan and axiom audit
+'on':
+  push:
+    branches: [main]
+    paths:
+      - 'ForcingToolkit/BV/**'
+      - 'ci/bv/**'
+      - '.github/workflows/bv.yml'
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bv-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      LEAN_NUM_THREADS: 4
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: bash ci/bv/install-lean.sh
+      - name: Restore dependency checkouts and build products
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ForcingToolkit/BV/.lake/packages
+            !ForcingToolkit/BV/.lake/packages/mathlib/.lake
+          key: bv-v1-${{ hashFiles('ForcingToolkit/BV/lakefile.toml', 'ForcingToolkit/BV/lean-toolchain') }}-${{ github.run_id }}
+          restore-keys: |
+            bv-v1-${{ hashFiles('ForcingToolkit/BV/lakefile.toml', 'ForcingToolkit/BV/lean-toolchain') }}-
+      - name: Resolve dependencies and fetch the Mathlib cache
+        working-directory: ForcingToolkit/BV
+        run: |
+          set -euo pipefail
+          lean --version | grep -F 'version 4.36.0'
+          mkdir -p ../../logs
+          if [ ! -f lake-manifest.json ]; then lake update 2>&1 | tail -n 40; fi
+          cp lake-manifest.json ../../logs/lake-manifest.json
+          lake exe cache get
+      - name: Build
+        working-directory: ForcingToolkit/BV
+        run: |
+          set -euo pipefail
+          lake build 2>&1 | tee ../../logs/build.txt
+      - name: Save dependency checkouts
+        if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ForcingToolkit/BV/.lake/packages
+            !ForcingToolkit/BV/.lake/packages/mathlib/.lake
+          key: bv-v1-${{ hashFiles('ForcingToolkit/BV/lakefile.toml', 'ForcingToolkit/BV/lean-toolchain') }}-${{ github.run_id }}
+      - name: No sorry, admit or axiom
+        run: |
+          set -euo pipefail
+          if grep -rnE '(^|[^A-Za-z_.])(sorry|admit)([^A-Za-z_]|$)|^\s*axiom\s' --include='*.lean' ForcingToolkit/BV | grep -v '/.lake/' | grep -v '/Stubs.lean:'; then
+            echo 'sorry/admit/axiom found'; exit 1
+          fi
+      - name: Axiom audit
+        working-directory: ForcingToolkit/BV
+        run: bash ../../ci/bv/audit.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: bv-logs
+          path: logs/*
+          if-no-files-found: warn
