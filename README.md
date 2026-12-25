@@ -68,6 +68,10 @@ Written in BZ's Boolean-valued forcing language (`Frame`, `Truth`, `SubName`, `L
   `TowerFactor.lift`; the statement `E29` (Eskew 2.9) is still to be proved.
 * `TowerLos`: representation facts for tower ultrapowers (pressing down, ordinals and subsets of `j '' δ` are
   represented, `j κ ≤ l`, isomorphisms and regularity reflect), shared by the remaining tower arguments.
+* `CollapsePull`: conditions of the Foreman–Laver collapse `R(m,l)` pulled back along partial embeddings of
+  coordinates; the restriction `R(m,λ) → R(m,κ)` (`Emb.restrictK`).
+* `TowerSample`: tower samples as coordinate embeddings (nice samples, regular labels in order-type form,
+  normality for pairs, nodes and positions).
 * `TowerIter`: lifting a tower embedding through BZ's two-step iteration `OrderName.iter` from a lift of the first
   step and a generic filter for the second built in the extension (`IterLift.lift`, the two-step part of Eskew 2.9).
 * `Centered`: centered sets and `μ`-centered frames (`CenteredBy`), antichain bound
