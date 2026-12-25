@@ -35,6 +35,8 @@ them to the bases of the BV package:
 * `Radin.Cond.decisiveAt_of_prikry`: in `R_u`, every condition `p` is decisive below the least
   critical cardinal of its nontrivial points, hence adds no new subsets below it
   (`Prikry.DecisiveAt.mem_iInter_of_dense`, `Prikry.DecisiveAt.reduce_prod`).
+* `Radin.Cond.distributes_of_prikry`: the same as BZ's `Distributes`, the input of BZ's
+  preservation lemmas.
 
 ## Search record (25 Dec 2026)
 
@@ -110,6 +112,15 @@ theorem DecisiveAt.decide_truths {κ : Cardinal.{u}} {p : P} (h : DecisiveAt κ 
   · exact Or.inl h
   · exact Or.inr fun r hr => h r hr
 
+/-- **No new small subsets, in BZ's form**: if every condition is decisive below `κ`, the
+forcing is `J`-distributive (`WeakBounds.Forcing.Distributes`) for every `#J < κ`. -/
+theorem distributes_of_decisiveAt {κ : Cardinal.{u}} (h : ∀ p : P, DecisiveAt κ p) {J : Type u}
+    (hJ : #J < κ) : Distributes (frameOf P) J := by
+  intro D hd ho p
+  obtain ⟨q, hq, hmem⟩ := DecisiveAt.mem_iInter_of_dense (h p) hJ (fun j => {q | D j q})
+    (fun j _ _ hba ha => ho j _ _ hba ha) fun j r => hd j r
+  exact ⟨q, le_of_dle' hq, fun j => Set.mem_iInter.mp hmem j⟩
+
 end Prikry
 
 namespace Radin
@@ -136,6 +147,15 @@ theorem decisiveAt_of_prikry (hpr : ∀ q : Cond S u lo, PrikryAt q) (p : Cond S
     {κ : Cardinal.{u}} (hκ : ∀ x ∈ p.pts, (S.meas x).Nonempty → κ ≤ (S.crit x).card) :
     DecisiveAt κ p :=
   decisiveAt_of_directClosedAt (p.directClosedAt hκ) fun q _ => hpr q
+
+/-- **The forcing `R_u` above `lo` adds no subsets of small sets** (E, Cor. 6.7, in BZ's form):
+if `R_u` has the Prikry property and `κ` is at most the critical cardinal of every nontrivial point
+above `lo`, then conditions above `lo` form a `J`-distributive forcing for every `#J < κ`. -/
+theorem distributes_of_prikry (hpr : ∀ q : Cond S u lo, PrikryAt q) {κ : Cardinal.{u}}
+    (hκ : ∀ x : S.Pt, lo < S.crit x → (S.meas x).Nonempty → κ ≤ (S.crit x).card) {J : Type u}
+    (hJ : #J < κ) : Distributes (frameOf (Cond S u lo)) J :=
+  distributes_of_decisiveAt (fun p => decisiveAt_of_prikry hpr p fun x hx hne =>
+    hκ x (p.crit_gt x hx) hne) hJ
 
 /-- **`R_u` is centred by its stems**, in the sense of WP-A's `CenteredBy` on BZ frames. -/
 theorem centeredBy_stems :
