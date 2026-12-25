@@ -20,8 +20,9 @@ Javilop/erdos-739-chromatic-interpolation@fc32105, §5) provides.
 * `Tower.crit`, `Tower.critRep`, `Tower.critRep_avoids`: the representative `y ↦ ot y` of `κ`
   at stage `κ` avoids small sets, so `TowerLift.forcedCentered_crit` needs no choice of `e`.
 * `TowerFactor`, `TowerFactor.lift`: BZ's `Factor` for towers. A map from `T` to `j(P)`
-  that is monotone, below the master conditions and onto a dense cone gives a tower lift;
-  this is the form in which Eskew 2.9 is to be proved (the statement `E29`).
+  that is monotone, below the master conditions and onto a dense cone gives a tower lift
+  (the case where `T` itself adds the lifted generic).
+* `E29`: the conclusion of Eskew 2.9 (a `TowerLift`), still to be proved.
 
 ## Search record (25 Dec 2026, before writing)
 * BZ `WeakBounds/Lift.lean` and `WeakBounds/Factor.lean`: the single-ultrafilter versions
@@ -375,10 +376,12 @@ structure TowerFactor (R : Frame P) (T : Frame C) (𝒯 : Tower κ l) (π : C �
   master : ∀ c γ, 𝒯.Below R (map c) (γ, fun _ => π c)
   refine : ∀ c w, 𝒯.Below R w (map c) → ∃ d, T.le d c ∧ 𝒯.Below R (map d) w
 
-/-- Eskew's Lemma 2.9 in the form used here: a tower factor from `T` (the forcing `j(P)` or a
-quotient of it) to `j(R)`. Proving it from `(κ,λ)`-niceness is WP-A item T2 (d). -/
+/-- The conclusion of Eskew's Lemma 2.9: the tower embedding lifts through `R` in the
+extension by `T`. Eskew builds the second generic inside `V[Ĝ]`, so this is a `TowerLift`,
+not a `TowerFactor` (which would make `T` add it). Proving it from `(κ,λ)`-niceness is WP-A
+item T2 (d); `IterLift.lift` (module `TowerIter`) does the two-step part. -/
 def E29 (R : Frame P) (T : Frame C) (𝒯 : Tower κ l) (π : C → P) : Prop :=
-  Nonempty (TowerFactor R T 𝒯 π)
+  Nonempty (TowerLift R T 𝒯 π)
 
 namespace TowerFactor
 
