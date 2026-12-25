@@ -35,6 +35,20 @@ as a projection (`Cond.exists_le_restrict_eq`), size bounds (`Cond.card_low_lt`,
 and the `l`-chain condition for Mahlo `l` (`Cond.card_antichain_lt`). The search record is in the
 module header.
 
+### `ForcingToolkit.BV.Collapse.Subtree`
+
+The subtree of `R(m,l)` at a node `c` of label `κ` as a copy of `R(κ,l)` (`Cond.sub`,
+`Cond.embedSub`), `Cond.sub` as a projection (`Cond.exists_le_sub_eq`), and the product
+projection `p ↦ (p.restrict t, p.sub)` for `t ≤ lab c` (`Cond.exists_le_restrict_sub`,
+`Cond.exists_le_pairLE`): the first projection in the proof of Lemma 5.1 of the #739 paper.
+
+### `ForcingToolkit.BV.Collapse.BZ`
+
+`R(m,l)` as a forcing `Frame` of supercompact-galvin (`frame`): for Mahlo `l` and regular `m`,
+`chainBound`, `keepsRegular`, `preserves_of_lt` (cardinals `≥ l`); `directedBelow`,
+`closedBelow`, `distributes`, `preserves_of_le` (cardinals `≤ m`); and the product projection
+as a `Projects` statement (`projects_pair`).
+
 ### `ForcingToolkit.BV.LargeCardinal` (WP-A; over SerafimBatzoglou/supercompact-galvin@e1705c5)
 
 Written in BZ's Boolean-valued forcing language (`Frame`, `Truth`, `SubName`, `LiftFilter`).

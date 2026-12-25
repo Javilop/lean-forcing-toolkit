@@ -576,14 +576,27 @@ theorem restrict_restrict {t' : Ordinal.{u}} :
 is the restriction of a strengthening of `p` (paper, Lemma 4.2: "a stronger restriction can be
 united with the original condition"). -/
 theorem exists_le_restrict_eq (hm : m.IsRegular) (hq : q.Low t) (h : q ≤ p.restrict t) :
-    ∃ r, r ≤ p ∧ r ≤ q ∧ r.restrict t = q := by
+    ∃ r, r ≤ p ∧ r ≤ q ∧ r.restrict t = q ∧ ∀ x, ¬ord x.b < t → r.val x = p.val x := by
   have hag : Agree p q := by
     intro x v w hv hw
     have hx : ord x.b < t := hq x (by simp [hw])
     have := h x v (by rw [restrict_val_of_lt hx]; exact hv)
     rw [hw] at this
     exact (Option.some_injective _ this).symm
-  refine ⟨union hm p q hag, union_le_left hm hag, union_le_right hm hag, ?_⟩
+  refine ⟨union hm p q hag, union_le_left hm hag, union_le_right hm hag, ?_, fun x hx => ?_⟩
+  swap
+  · have hqx : q.val x = none := by
+      by_contra hne
+      exact hx (hq x hne)
+    cases hux : (union hm p q hag).val x with
+    | none =>
+      cases hpx : p.val x with
+      | none => rfl
+      | some v => rw [(union_val_eq_some hm hag).mpr (Or.inl hpx)] at hux; cases hux
+    | some v =>
+      rcases (union_val_eq_some hm hag).mp hux with hp | hq'
+      · exact hp.symm
+      · rw [hqx] at hq'; cases hq'
   ext1; funext x
   by_cases hx : ord x.b < t
   · rw [restrict_val_of_lt hx]
@@ -711,7 +724,7 @@ end Size
 /-- `l` is Mahlo in the stationary form used by the paper ("Mahlo in the strong sense, with
 stationarily many inaccessibles below the cardinal"). The second clause is literally the
 conclusion of PaperLib's `Cardinal.IsMahlo.isStationary_isInaccessible`. -/
-def MahloStat (l : Cardinal.{u}) : Prop :=
+def _root_.ForcingToolkit.BV.Collapse.MahloStat (l : Cardinal.{u}) : Prop :=
   l.IsInaccessible ∧ IsStationary {x : l.ord.ToType |
     let ξ := ((Ordinal.ToType.mk (o := l.ord)).symm x).1
     ξ = ξ.card.ord ∧ ξ.card.IsInaccessible}
