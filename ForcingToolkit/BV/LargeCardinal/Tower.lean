@@ -23,7 +23,8 @@ We state towers with BZ's (SerafimBatzoglou/supercompact-galvin@e1705c5) complet
   huge measure along `x ↦ x ∩ γ`. The bound `j κ ≤ l` uses normality: a choice function
   `x ↦ δ_x ∈ x` is constant almost everywhere.
 * `Huge.crit`, `Huge.normal`: the point `κ` of `Points l` and the derived normal measure on
-  `κ` (image of `x ↦ ot (x ∩ κ)`), the measure in which paper §6 reflects towers.
+  `κ` (image of `x ↦ ot (x ∩ κ)`), the measure in which paper §6 reflects towers;
+  `Huge.ReflectsTowers` states that reflection (an obligation, not yet a theorem).
 
 ## Search record (25 Dec 2026, before writing)
 * BZ: `TwoHuge`, `Sample`, `Sample.restrict` (projection to an initial segment, reused in
@@ -184,6 +185,12 @@ def normal : Ultrafilter Ordinal.{u} :=
 
 theorem normal_lt : ∀ᶠ o in (H.normal : Filter Ordinal.{u}), o < κ.ord :=
   H.stage_small H.crit
+
+/-- Reflection of almost hugeness below a huge cardinal (paper §6, Eskew p. 17): a set in
+the derived normal measure all of whose pairs `a < b` have `a` almost huge with target `b`.
+This is a statement, not a theorem: proving `∀ H, H.ReflectsTowers` is WP-A item T2 (c). -/
+def ReflectsTowers : Prop :=
+  ∃ X ∈ H.normal, ∀ a ∈ X, ∀ b ∈ X, a < b → AlmostHuge a.card b.card
 
 end Huge
 
