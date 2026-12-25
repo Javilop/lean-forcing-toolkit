@@ -22,7 +22,11 @@ name = "galvin"
 git = "https://github.com/SerafimBatzoglou/supercompact-galvin"
 rev = "e1705c529a4cf256f3156c6047acd2491be9e329"
 
+# One `.+` glob per existing sub-directory of ForcingToolkit/BV. Add yours in the same commit
+# that creates the directory: Lake fails on a glob whose directory does not exist. Do not use
+# `ForcingToolkit.BV.*`: Lake's module walk would also enter ForcingToolkit/BV/.lake.
+# The default root `ForcingToolkit` only marks these modules as local; no root file is needed.
 [[lean_lib]]
 name = "ForcingToolkit"
 srcDir = "../.."
-globs = ["ForcingToolkit.BV.Collapse.+", "ForcingToolkit.BV.LargeCardinal.+", "ForcingToolkit.BV.Radin.+"]
+globs = ["ForcingToolkit.BV.Collapse.+", "ForcingToolkit.BV.LargeCardinal.+"]
