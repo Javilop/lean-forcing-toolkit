@@ -12,14 +12,18 @@ public import Mathlib.SetTheory.Ordinal.Basic
 
 A *Prikry-type* forcing is a preorder `(P, ≤)` (with `q ≤ p` meaning that `q` is stronger)
 together with a second preorder `≤*`, the *direct extension* order, contained in `≤`.
-Open sets of conditions play the role of sentences: for a sentence `φ`, the set of conditions
-forcing `φ` is a lower set `D`, and the conditions forcing `¬φ` are those with no extension in
-`D`. So a condition *decides* `D` if it lies in `D` or has no extension in `D`.
+Open sets of conditions play the role of sentences: an open (lower) set `D` stands for the
+sentence "the generic filter meets `D`". A condition forces it iff `D` is dense below it, and
+forces its negation iff no extension lies in `D`. So a condition *decides* `D` if `D` is dense
+below it or has no point below it. (Asking for `q ∈ D` instead would be too strong: in Prikry
+forcing no direct extension of `(∅, A)` lies in the open set of conditions with a nonempty stem,
+although that set is dense.) For a regular open `D` (a truth value) deciding is `q ∈ D ∨ q ∈ ¬D`.
 
 ## Main definitions
 
 * `ForcingToolkit.Prikry.PrikryType`: the direct-extension order on a forcing preorder.
-* `ForcingToolkit.Prikry.Decides D q`: `q ∈ D` or no extension of `q` lies in `D`.
+* `ForcingToolkit.Prikry.DenseBelow D q`: every extension of `q` has an extension in `D`.
+* `ForcingToolkit.Prikry.Decides D q`: `D` is dense below `q`, or no extension of `q` lies in `D`.
 * `ForcingToolkit.Prikry.PrikryAt p`: every open set is decided by a direct extension of `p`.
 * `ForcingToolkit.Prikry.DecisiveAt κ p`: every family of fewer than `κ` open sets is decided by
   a single direct extension of `p`.
@@ -30,10 +34,11 @@ forcing `φ` is a lower set `D`, and the conditions forcing `¬φ` are those wit
 
 * `Decides.of_le`: deciding an open set passes to stronger conditions.
 * `PrikryAt.decides_two`, `PrikryAt.decides_finset`: finitely many open sets at once.
-* `DecisiveAt.mem_iInter_of_dense`: a direct extension deciding `< κ` dense open sets lies in all
-  of them; this is the combinatorial core of "no new subsets" (E, Cor. 6.7).
-* `DecisiveAt.reduce_prod`: the version over a small product factor `S`: one direct extension `q`
-  of `p` makes membership of `(r, s)` in each open set independent of `r ≤ q`.
+* `Decides.mem_of_regular`: for a regular open set, deciding is membership in it or in its
+  negation; with BZ truth values this gives "no new subsets" (E, Cor. 6.7) in
+  `ForcingToolkit/BV/Radin/Bridge.lean`.
+* `DecisiveAt.reduce_prod`: the version over a small product factor `S`: one direct extension of
+  `p` decides every section `{r | (r, s) ∈ D i}` at once.
 * `prikryAt_prod`: the product of a Prikry factor (at `s`) and a decisive Prikry factor (at `r`)
   has the Prikry property at `(s, r)`. This is the factorisation step in the Prikry property of
   Radin forcing (Cummings, TAMS 329 (1992), §3; Eskew, JML 2020, Thm. 6.5).
@@ -75,9 +80,15 @@ class PrikryType (P : Type u) [Preorder P] where
 
 variable {P : Type u} [Preorder P]
 
-/-- `q` decides the open set `D`: either `q ∈ D`, or no extension of `q` lies in `D`. -/
+/-- `D` is dense below `q`: every extension of `q` has an extension in `D`. For an open `D` this
+says that `q` forces the generic filter to meet `D`. -/
+def DenseBelow (D : Set P) (q : P) : Prop :=
+  ∀ r ≤ q, ∃ s ≤ r, s ∈ D
+
+/-- `q` decides the open set `D`: either `D` is dense below `q` (`q` forces the generic to meet
+`D`), or no extension of `q` lies in `D` (`q` forces it to miss `D`). -/
 def Decides (D : Set P) (q : P) : Prop :=
-  q ∈ D ∨ ∀ r ≤ q, r ∉ D
+  DenseBelow D q ∨ ∀ r ≤ q, r ∉ D
 
 /-- The conditions with no extension in `D` ("forcing the negation of `D`"). -/
 def NotD (D : Set P) : Set P :=
@@ -86,30 +97,34 @@ def NotD (D : Set P) : Set P :=
 theorem isLowerSet_notD (D : Set P) : IsLowerSet (NotD D) :=
   fun _ _ hba ha r hr => ha r (hr.trans hba)
 
-theorem decides_iff_mem_union (D : Set P) (q : P) : Decides D q ↔ q ∈ D ∪ NotD D :=
-  Iff.rfl
+theorem DenseBelow.of_le {D : Set P} {p q : P} (hp : DenseBelow D p) (hqp : q ≤ p) :
+    DenseBelow D q := fun r hr => hp r (hr.trans hqp)
+
+theorem DenseBelow.of_mem {D : Set P} (hD : IsLowerSet D) {q : P} (hq : q ∈ D) :
+    DenseBelow D q := fun r hr => ⟨r, le_rfl, hD hr hq⟩
+
+theorem Decides.of_mem {D : Set P} (hD : IsLowerSet D) {q : P} (hq : q ∈ D) : Decides D q :=
+  Or.inl (DenseBelow.of_mem hD hq)
 
 /-- Deciding an open set passes to stronger conditions. -/
-theorem Decides.of_le {D : Set P} (hD : IsLowerSet D) {p q : P} (hp : Decides D p) (hqp : q ≤ p) :
-    Decides D q := by
+theorem Decides.of_le {D : Set P} {p q : P} (hp : Decides D p) (hqp : q ≤ p) : Decides D q := by
   rcases hp with hp | hp
-  · exact Or.inl (hD hqp hp)
+  · exact Or.inl (hp.of_le hqp)
   · exact Or.inr fun r hr => hp r (hr.trans hqp)
 
-/-- A condition deciding a set that is dense below it lies in the set. -/
-theorem Decides.mem_of_dense {D : Set P} {q : P} (hq : Decides D q)
-    (hdense : ∀ r ≤ q, ∃ s ≤ r, s ∈ D) : q ∈ D := by
-  rcases hq with hq | hq
-  · exact hq
-  · obtain ⟨s, hs, hsD⟩ := hdense q le_rfl
-    exact absurd hsD (hq s hs)
+/-- For a regular open set `D` (one containing every condition below which it is dense), a
+condition deciding `D` lies in `D` or has no extension in it. -/
+theorem Decides.mem_of_regular {D : Set P} (hreg : ∀ q, DenseBelow D q → q ∈ D) {q : P}
+    (hq : Decides D q) : q ∈ D ∨ ∀ r ≤ q, r ∉ D :=
+  hq.imp (hreg q) id
 
 /-- A condition deciding the open set `D` also decides `NotD D`. -/
-theorem Decides.notD {D : Set P} (hD : IsLowerSet D) {q : P} (hq : Decides D q) :
-    Decides (NotD D) q := by
+theorem Decides.notD {D : Set P} {q : P} (hq : Decides D q) : Decides (NotD D) q := by
   rcases hq with hq | hq
-  · exact Or.inr fun r hr hr' => hr' r le_rfl (hD hr hq)
-  · exact Or.inl hq
+  · refine Or.inr fun r hr hr' => ?_
+    obtain ⟨s, hs, hsD⟩ := hq r hr
+    exact hr' s hs hsD
+  · exact Or.inl (DenseBelow.of_mem (isLowerSet_notD D) hq)
 
 variable [PrikryType P]
 
@@ -140,7 +155,7 @@ theorem PrikryAt.decides_two {p : P} (hp : PrikryAt p) (hp' : ∀ p', p' ≤* p 
     ∃ q, q ≤* p ∧ Decides D q ∧ Decides E q := by
   obtain ⟨q₁, hq₁, hD₁⟩ := hp D hD
   obtain ⟨q₂, hq₂, hE₂⟩ := hp' q₁ hq₁ E hE
-  exact ⟨q₂, dle_trans' hq₂ hq₁, hD₁.of_le hD (le_of_dle' hq₂), hE₂⟩
+  exact ⟨q₂, dle_trans' hq₂ hq₁, hD₁.of_le (le_of_dle' hq₂), hE₂⟩
 
 /-- Finitely many open sets are decided by one direct extension, if the Prikry property holds at
 every direct extension of `p`. -/
@@ -156,7 +171,7 @@ theorem PrikryAt.decides_finset {p : P} (hp' : ∀ p', p' ≤* p → PrikryAt p'
     refine ⟨q', dle_trans' hq' hq, fun i hi => ?_⟩
     rcases Finset.mem_insert.mp hi with rfl | hi
     · exact hq'a
-    · exact (hqs i hi).of_le (hD i) (le_of_dle' hq')
+    · exact (hqs i hi).of_le (le_of_dle' hq')
 
 /-- Decisiveness implies the Prikry property (one set is a family of size `1 < κ`). -/
 theorem DecisiveAt.prikryAt {κ : Cardinal.{u}} (hκ : 1 < κ) {p : P} (h : DecisiveAt κ p) :
@@ -168,31 +183,20 @@ theorem DecisiveAt.prikryAt {κ : Cardinal.{u}} (hκ : 1 < κ) {p : P} (h : Deci
 theorem DecisiveAt.mono {κ μ : Cardinal.{u}} (hμκ : μ ≤ κ) {p : P} (h : DecisiveAt κ p) :
     DecisiveAt μ p := fun hI D hD => h (hI.trans_le hμκ) D hD
 
-/-- **No new subsets, combinatorially** (core of E, Cor. 6.7): a direct extension deciding fewer
-than `κ` dense open sets lies in all of them. -/
-theorem DecisiveAt.mem_iInter_of_dense {κ : Cardinal.{u}} {p : P} (h : DecisiveAt κ p)
-    {I : Type u} (hI : #I < κ) (D : I → Set P) (hlow : ∀ i, IsLowerSet (D i))
-    (hdense : ∀ i, ∀ r : P, ∃ s ≤ r, s ∈ D i) :
-    ∃ q, q ≤* p ∧ q ∈ ⋂ i, D i := by
-  obtain ⟨q, hq, hdec⟩ := h hI D hlow
-  exact ⟨q, hq, Set.mem_iInter.mpr fun i => (hdec i).mem_of_dense fun r _ => hdense i r⟩
-
 /-- **The version over a small product factor** (E, Cor. 6.7 "over a small product factor"):
-if `p` is decisive below `κ` and `#(I × S) < κ`, then one direct extension `q` of `p` makes
-membership of `(r, s)` in every open set `D i ⊆ P × S` independent of `r ≤ q`. So below `q`
-each `D i` is (the preimage of) a subset of `S`, coded in the ground model. -/
+if `p` is decisive below `κ` and `#(I × S) < κ`, then one direct extension `q` of `p` decides
+every section `{r | (r, s) ∈ D i}` of the open sets `D i ⊆ P × S`. So below `q` the
+`P`-generic adds no new `S`-name for a subset of `I` (each is coded by a ground subset of
+`I × S`). -/
 theorem DecisiveAt.reduce_prod {κ : Cardinal.{u}} {p : P} (h : DecisiveAt κ p)
     {S : Type u} [Preorder S] {I : Type u} (hIS : #(I × S) < κ) (D : I → Set (P × S))
     (hlow : ∀ i, IsLowerSet (D i)) :
-    ∃ q, q ≤* p ∧ ∀ i s, ∀ r ≤ q, ((r, s) ∈ D i ↔ (q, s) ∈ D i) := by
+    ∃ q, q ≤* p ∧ ∀ i s, Decides {r | (r, s) ∈ D i} q := by
   let E : I × S → Set P := fun is => {r | (r, is.2) ∈ D is.1}
   have hE : ∀ is, IsLowerSet (E is) := fun is a b hba ha =>
     hlow is.1 (Prod.mk_le_mk.mpr ⟨hba, le_rfl⟩) ha
   obtain ⟨q, hq, hdec⟩ := h hIS E hE
-  refine ⟨q, hq, fun i s r hr => ⟨fun hrD => ?_, fun hqD => hE (i, s) hr hqD⟩⟩
-  rcases hdec (i, s) with hqD | hno
-  · exact hqD
-  · exact absurd hrD (hno r hr)
+  exact ⟨q, hq, fun i s => hdec (i, s)⟩
 
 /-! ### The direct order as a preorder, and direct cones -/
 
@@ -264,16 +268,23 @@ theorem prikryAt_prod {κ : Cardinal.{u}} (hQκ : #Q < κ) {s : Q} {p : P}
   have hDq : ∀ s', IsLowerSet (Dq s') := fun s' a b hba ha =>
     hD (Prod.mk_le_mk.mpr ⟨le_rfl, hba⟩) ha
   obtain ⟨p', hp', hdec⟩ := hp hQκ Dq hDq
-  let E : Set Q := {s' | (s', p') ∈ D}
-  have hE : IsLowerSet E := fun a b hba ha => hD (Prod.mk_le_mk.mpr ⟨hba, le_rfl⟩) ha
+  -- `E`: the `s'` such that `p'` forces "`(s', ·)` meets `D`".
+  let E : Set Q := {s' | DenseBelow (Dq s') p'}
+  have hE : IsLowerSet E := fun a b hba ha r hr => by
+    obtain ⟨t, ht, htD⟩ := ha r hr
+    exact ⟨t, ht, hD (Prod.mk_le_mk.mpr ⟨hba, le_rfl⟩) htD⟩
   obtain ⟨s', hs', hdecE⟩ := hs E hE
   refine ⟨(s', p'), ⟨hs', hp'⟩, ?_⟩
   rcases hdecE with hin | hno
-  · exact Or.inl hin
+  · refine Or.inl fun r hr => ?_
+    have hr' := Prod.mk_le_mk.mp (show (r.1, r.2) ≤ (s', p') from hr)
+    obtain ⟨t, ht, htE⟩ := hin r.1 hr'.1
+    obtain ⟨x, hx, hxD⟩ := htE r.2 hr'.2
+    exact ⟨(t, x), Prod.mk_le_mk.mpr ⟨ht, hx⟩, hxD⟩
   · refine Or.inr fun r hr hrD => ?_
     have hr' := Prod.mk_le_mk.mp (show (r.1, r.2) ≤ (s', p') from hr)
     -- `r.2 ≤ p'` lies in `Dq r.1`, so `p'` decides it positively.
-    have hp'r : p' ∈ Dq r.1 := by
+    have hp'r : r.1 ∈ E := by
       rcases hdec r.1 with h | h
       · exact h
       · exact absurd (show r.2 ∈ Dq r.1 from hrD) (h r.2 hr'.2)
@@ -304,7 +315,9 @@ theorem prikryAt_of_retract {p₀ : P} {r₀ : R} (hp₀ : PrikryAt p₀)
   obtain ⟨q, hq, hdec⟩ := hp₀ D' hD'
   refine ⟨glue q, hglue_dle q hq, ?_⟩
   rcases hdec with hin | hno
-  · exact Or.inl hin
+  · refine Or.inl fun r hr => ?_
+    obtain ⟨q', hq', hq'D⟩ := hin (split r) (hsplit q r hr)
+    exact ⟨glue q', (hglue_mono hq').trans (hback q r hr), hq'D⟩
   · refine Or.inr fun r hr hrD => hno (split r) (hsplit q r hr) ?_
     exact hD (hback q r hr) hrD
 

@@ -176,7 +176,7 @@ theorem decisiveAt_of_meas_eq_empty {p : Cond S u lo} (hp : p.IsTop) (hu : S.mea
   intro I _ D _
   refine ⟨p, dle_refl' p, fun i => ?_⟩
   by_cases h : p ∈ D i
-  · exact Or.inl h
+  · exact Or.inl fun r hr => ⟨r, le_rfl, eq_of_le_of_meas_eq_empty hp hu hr ▸ h⟩
   · exact Or.inr fun r hr hrD => h (eq_of_le_of_meas_eq_empty hp hu hr ▸ hrD)
 
 /-! ### The reduction -/

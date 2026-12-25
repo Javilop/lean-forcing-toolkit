@@ -8,6 +8,7 @@ public import ForcingToolkit.BV.Radin.Prikry
 public import ForcingToolkit.BV.Radin.Centered
 public import ForcingToolkit.BV.LargeCardinal.Centered
 public import WeakBounds.Fusion
+public import WeakBounds.Names
 
 /-!
 # Bridges: BZ's Baire theorem and Boolean values, WP-A's centred forcings, and the Prikry
@@ -33,15 +34,17 @@ them to the bases of the BV package:
   E, Cor. 6.7; paper #739 v2, §7 "Direct closure", last paragraph).
 * `Radin.Cond.prikryAt_all_of_top`: the Prikry property of every `R_v` from the top-only case.
 * `Radin.Cond.decisiveAt_of_prikry`: in `R_u`, every condition `p` is decisive below the least
-  critical cardinal of its nontrivial points, hence adds no new subsets below it
-  (`Prikry.DecisiveAt.mem_iInter_of_dense`, `Prikry.DecisiveAt.reduce_prod`).
-* `Radin.Cond.distributes_of_prikry`: the same as BZ's `Distributes`, the input of BZ's
-  preservation lemmas.
+  critical cardinal of its nontrivial points.
+* `Prikry.DecisiveAt.read`, `Radin.Cond.read_of_prikry`: hence every BZ name for a subset of a
+  small set agrees with a ground subset below a direct extension (no new subsets, E Cor. 6.7).
+  Radin forcing is not distributive (it adds cofinal `ω`-sequences), so BZ's `Distributes` does
+  not hold; `read` is the form that does.
 
 ## Search record (25 Dec 2026)
 
 BZ `WeakBounds/Fusion.lean`: `ClosedBelow`, `refine_many` (reused); `WeakBounds/Truth.lean`:
-`Frame`, `Truth`, `Truth.neg`, `Truth.decide` (reused); no frame built from a Mathlib preorder
+`Frame`, `Truth`, `Truth.neg`, `SubName`, `ground` (reused); `WeakBounds/Names.lean`: `Agrees`
+(reused); no frame built from a Mathlib preorder
 (GitHub code search "Frame" in the repository: structure fields only; `WeakBounds/Preparation.lean`
 goes the other way, `Cond R` from a frame). WP-A `ForcingToolkit/BV/LargeCardinal/Centered.lean`:
 `CenteredBy`, `chainBound` (reused). New here: the bridges themselves.
@@ -75,7 +78,7 @@ theorem decisiveAt_of_directClosedAt {κ : Cardinal.{u}} {p : P} (hcl : DirectCl
     exact ⟨⟨toDirect r, dle_trans' hr q.val_dle⟩, hr, hdec⟩
   have keep : ∀ (i : I) (q q' : DCone p), q' ≤ q → Decides (D i) q.val →
       Decides (D i) q'.val :=
-    fun i q q' h hq => hq.of_le (hD i) (le_of_dle' h)
+    fun i q q' h hq => hq.of_le (le_of_dle' h)
   obtain ⟨q, _, hq⟩ := WeakBounds.refine_many (P := DCone p) hcl hI
     (fun i q => Decides (D i) q.val) dense keep (DCone.top p)
   exact ⟨q.val, q.val_dle, hq⟩
@@ -98,7 +101,7 @@ theorem PrikryAt.decide_truth {p : P} (h : PrikryAt p) (a : Truth (frameOf P)) :
   obtain ⟨q, hq, hdec⟩ := h {q | a.holds q} (isLowerSet_holds a)
   refine ⟨q, hq, ?_⟩
   rcases hdec with h | h
-  · exact Or.inl h
+  · exact Or.inl (a.regular fun r hr => h r hr)
   · exact Or.inr fun r hr => h r hr
 
 /-- Decisiveness for Boolean values: fewer than `κ` truth values are decided by one direct
@@ -109,17 +112,20 @@ theorem DecisiveAt.decide_truths {κ : Cardinal.{u}} {p : P} (h : DecisiveAt κ 
   obtain ⟨q, hq, hdec⟩ := h hI (fun i => {q | (a i).holds q}) (fun i => isLowerSet_holds (a i))
   refine ⟨q, hq, fun i => ?_⟩
   rcases hdec i with h | h
-  · exact Or.inl h
+  · exact Or.inl ((a i).regular fun r hr => h r hr)
   · exact Or.inr fun r hr => h r hr
 
-/-- **No new small subsets, in BZ's form**: if every condition is decisive below `κ`, the
-forcing is `J`-distributive (`WeakBounds.Forcing.Distributes`) for every `#J < κ`. -/
-theorem distributes_of_decisiveAt {κ : Cardinal.{u}} (h : ∀ p : P, DecisiveAt κ p) {J : Type u}
-    (hJ : #J < κ) : Distributes (frameOf P) J := by
-  intro D hd ho p
-  obtain ⟨q, hq, hmem⟩ := DecisiveAt.mem_iInter_of_dense (h p) hJ (fun j => {q | D j q})
-    (fun j _ _ hba ha => ho j _ _ hba ha) fun j r => hd j r
-  exact ⟨q, le_of_dle' hq, fun j => Set.mem_iInter.mp hmem j⟩
+/-- **No new subsets of small sets** (E, Cor. 6.7, in BZ's form): if `p` is decisive below `κ`,
+every BZ name for a subset of a set `X` with `#X < κ` agrees with a ground subset below some
+direct extension of `p`. -/
+theorem DecisiveAt.read {κ : Cardinal.{u}} {p : P} (h : DecisiveAt κ p) {X : Type u}
+    (hX : #X < κ) (a : SubName (frameOf P) X) :
+    ∃ q, q ≤* p ∧ ∃ s : Set X, Agrees (frameOf P) q a (ground (frameOf P) s) := by
+  obtain ⟨q, hq, hdec⟩ := DecisiveAt.decide_truths h hX a
+  refine ⟨q, hq, {x | (a x).holds q}, fun r hr x => ⟨fun hx => ?_, fun hx => (a x).down hr hx⟩⟩
+  rcases hdec x with hpos | hneg
+  · exact hpos
+  · exact absurd hx (hneg r hr)
 
 end Prikry
 
@@ -148,14 +154,15 @@ theorem decisiveAt_of_prikry (hpr : ∀ q : Cond S u lo, PrikryAt q) (p : Cond S
     DecisiveAt κ p :=
   decisiveAt_of_directClosedAt (p.directClosedAt hκ) fun q _ => hpr q
 
-/-- **The forcing `R_u` above `lo` adds no subsets of small sets** (E, Cor. 6.7, in BZ's form):
-if `R_u` has the Prikry property and `κ` is at most the critical cardinal of every nontrivial point
-above `lo`, then conditions above `lo` form a `J`-distributive forcing for every `#J < κ`. -/
-theorem distributes_of_prikry (hpr : ∀ q : Cond S u lo, PrikryAt q) {κ : Cardinal.{u}}
-    (hκ : ∀ x : S.Pt, lo < S.crit x → (S.meas x).Nonempty → κ ≤ (S.crit x).card) {J : Type u}
-    (hJ : #J < κ) : Distributes (frameOf (Cond S u lo)) J :=
-  distributes_of_decisiveAt (fun p => decisiveAt_of_prikry hpr p fun x hx hne =>
-    hκ x (p.crit_gt x hx) hne) hJ
+/-- **`R_u` adds no subsets of small sets below a condition** (E, Cor. 6.7, in BZ's form): if
+`R_u` has the Prikry property and `κ` is at most the critical cardinal of every nontrivial point
+of `p`, every BZ name for a subset of a set of size `< κ` agrees with a ground subset below some
+direct extension of `p`. -/
+theorem read_of_prikry (hpr : ∀ q : Cond S u lo, PrikryAt q) (p : Cond S u lo)
+    {κ : Cardinal.{u}} (hκ : ∀ x ∈ p.pts, (S.meas x).Nonempty → κ ≤ (S.crit x).card)
+    {X : Type u} (hX : #X < κ) (a : SubName (frameOf (Cond S u lo)) X) :
+    ∃ q, q ≤* p ∧ ∃ s : Set X, Agrees (frameOf (Cond S u lo)) q a (ground _ s) :=
+  DecisiveAt.read (decisiveAt_of_prikry hpr p hκ) hX a
 
 /-- **`R_u` is centred by its stems**, in the sense of WP-A's `CenteredBy` on BZ frames. -/
 theorem centeredBy_stems :
