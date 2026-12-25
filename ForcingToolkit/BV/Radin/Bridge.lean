@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import ForcingToolkit.BV.Radin.Prikry
+public import ForcingToolkit.BV.Radin.Top
 public import ForcingToolkit.BV.Radin.Centered
 public import ForcingToolkit.BV.LargeCardinal.Centered
 public import WeakBounds.Fusion
@@ -33,6 +33,9 @@ them to the bases of the BV package:
   `κ`-closure of the direct order below `p` gives decisiveness for `< κ` open sets (core of
   E, Cor. 6.7; paper #739 v2, §7 "Direct closure", last paragraph).
 * `Radin.Cond.prikryAt_all_of_top`: the Prikry property of every `R_v` from the top-only case.
+* `Radin.Cond.prikryProperty`: **the Prikry property of every `R_v`**, unconditionally (from
+  `Radin.Cond.prikryAt_of_isTop`, `ForcingToolkit/BV/Radin/Top.lean`), and its consequences
+  `Radin.Cond.decisiveAt` and `Radin.Cond.read`.
 * `Radin.Cond.decisiveAt_of_prikry`: in `R_u`, every condition `p` is decisive below the least
   critical cardinal of its nontrivial points.
 * `Prikry.DecisiveAt.read`, `Radin.Cond.read_of_prikry`: hence every BZ name for a subset of a
@@ -144,6 +147,11 @@ theorem prikryAt_all_of_top
     ∀ (v : S.Pt) (β : Ordinal.{u}) (p : Cond S v β), PrikryAt p :=
   prikryAt_of_top (fun _ _ _ _ hcl hpr => decisiveAt_of_directClosedAt hcl hpr) htop
 
+/-- **The Prikry property of Radin forcing** (CFG arXiv:1601.03482, Lemma 3.32; paper #739 v2, §7): every condition of
+every `R_v` has the Prikry property. -/
+theorem prikryProperty (v : S.Pt) (β : Ordinal.{u}) : PrikryProperty (Cond S v β) :=
+  prikryAt_all_of_top (fun _ _ _ _ hq => prikryAt_of_isTop hq) v β
+
 variable {u : S.Pt} {lo : Ordinal.{u}}
 
 /-- **Direct closure and the Prikry property give decisiveness** (E, Cor. 6.7, for `R_u`): if
@@ -163,6 +171,20 @@ theorem read_of_prikry (hpr : ∀ q : Cond S u lo, PrikryAt q) (p : Cond S u lo)
     {X : Type u} (hX : #X < κ) (a : SubName (frameOf (Cond S u lo)) X) :
     ∃ q, q ≤* p ∧ ∃ s : Set X, Agrees (frameOf (Cond S u lo)) q a (ground _ s) :=
   DecisiveAt.read (decisiveAt_of_prikry hpr p hκ) hX a
+
+/-- **Decisiveness of Radin forcing**: every condition `p` of `R_u` decides fewer than `κ` open
+sets by one direct extension, where `κ` is at most the critical cardinal of every nontrivial point
+of `p`. -/
+theorem decisiveAt (p : Cond S u lo) {κ : Cardinal.{u}}
+    (hκ : ∀ x ∈ p.pts, (S.meas x).Nonempty → κ ≤ (S.crit x).card) : DecisiveAt κ p :=
+  decisiveAt_of_prikry (prikryProperty u lo) p hκ
+
+/-- **Radin forcing adds no subsets of small sets below a condition** (BZ form). -/
+theorem read (p : Cond S u lo) {κ : Cardinal.{u}}
+    (hκ : ∀ x ∈ p.pts, (S.meas x).Nonempty → κ ≤ (S.crit x).card)
+    {X : Type u} (hX : #X < κ) (a : SubName (frameOf (Cond S u lo)) X) :
+    ∃ q, q ≤* p ∧ ∃ s : Set X, Agrees (frameOf (Cond S u lo)) q a (ground _ s) :=
+  read_of_prikry (prikryProperty u lo) p hκ hX a
 
 /-- **`R_u` is centred by its stems**, in the sense of WP-A's `CenteredBy` on BZ frames. -/
 theorem centeredBy_stems :

@@ -40,6 +40,14 @@ concentrating on the points strictly below `w`. A point with no measures is *tri
 * `coherent`: for two different measures `U ≠ U'` of `w` and `X ∈ U`, `X' ∈ U'`, either
   `{x | X ∩ below x is x-large} ∈ U'` or the symmetric statement holds (the measures are
   linearly ordered by `u(β) ↦ u(α)` for `β < α`, and `X ∈ u(β) = (u ↾ α)(β)`).
+* `limit` (typed integration): let `U = w(α)` and let `f x` be `x`-measure-one for `U`-almost
+  all `x`. Put `B = j(f)(w ↾ α)`, an `F(w ↾ α)`-set of `M`; by Łoś, `y ∈ B` iff `y ∈ f x` for
+  `U`-almost all `x`, and `B ∩ V_{κ_y} ∈ F y` iff `f x ∩ V_{κ_y} ∈ F y` for `U`-almost all `x`.
+  The set `{y | y ∈ B ∧ B ∩ V_{κ_y} ∈ F y}` lies in every `w(δ)`, `δ < α` (since
+  `w ↾ δ ∈ j(B)` and `B ∈ F(w ↾ δ)`), hence in every measure `U'` of `w` all of whose sets lie in
+  some `w(δ)`, `δ < α`; this is exactly "`U'` lies below `U`": every set of `U'` reflects to
+  `U`-almost every point (`BelowM`). This is the form of Cummings–Friedman–Golshani,
+  arXiv:1601.03482, Lemma 3.32, Claim 1 (Lemma 3.26 applied in `M`).
 * `small`, `infinite`: `crit w` is a strong-limit uncountable cardinal relative to the points
   below it (inaccessibility of `κ`).
 
@@ -87,6 +95,11 @@ structure MeasureSystem where
   coherent : ∀ w, ∀ U ∈ meas w, ∀ U' ∈ meas w, U ≠ U' → ∀ X ∈ U, ∀ X' ∈ U',
     {x | ∃ V ∈ meas x, X ∩ {y | crit y < crit x} ∈ V} ∈ U' ∨
       {x | ∃ V ∈ meas x, X' ∩ {y | crit y < crit x} ∈ V} ∈ U
+  /-- Typed integration: the limit of a family of measure-one sets along `U` lies in every
+  measure of `w` below `U` (see the module docstring). -/
+  limit : ∀ w, ∀ U ∈ meas w, ∀ f : Pt → Set Pt, {x | ∀ V ∈ meas x, f x ∈ V} ∈ U →
+    ∀ U' ∈ meas w, (∀ W ∈ U', {x | ∃ V ∈ meas x, W ∩ {y | crit y < crit x} ∈ V} ∈ U) →
+      {y | {x | y ∈ f x ∧ ∀ V ∈ meas y, f x ∩ {z | crit z < crit y} ∈ V} ∈ U} ∈ U'
   /-- Strong limit: few points lie below any ordinal below a nontrivial point. -/
   small : ∀ w, (meas w).Nonempty → ∀ α < crit w, (2 : Cardinal) ^ #{x // crit x ≤ α} < (crit w).card
   /-- Nontrivial points have uncountable critical cardinal. -/
@@ -104,6 +117,10 @@ def F (w : S.Pt) : Set (Set S.Pt) := {A | ∀ U ∈ S.meas w, A ∈ U}
 
 /-- `A` is `w`-large: it lies in some measure of `w`. -/
 def Large (w : S.Pt) (A : Set S.Pt) : Prop := ∃ U ∈ S.meas w, A ∈ U
+
+/-- `U'` lies below `U`: every set of `U'` reflects to `U`-almost every point. -/
+def BelowM (U' U : Ultrafilter S.Pt) : Prop :=
+  ∀ W ∈ U', {x | S.Large x (W ∩ S.below x)} ∈ U
 
 /-- A legal set for the entry of `w` in a condition: `w`-measure-one, and empty if `w` is
 trivial (no points can be added below a trivial point). -/
@@ -206,6 +223,70 @@ theorem legal_iInter {w : S.Pt} {ι : Type u} [Nonempty ι] (hι : #ι < (S.crit
 theorem Legal.inter_above {w : S.Pt} {B : Set S.Pt} (hB : S.Legal w B) {α : Ordinal.{u}}
     (hα : α < S.crit w) : S.Legal w (B ∩ {x | α < S.crit x}) :=
   hB.inter_F (F_mono (between_mem_F hα) fun _ hx => hx.1)
+
+/-! ### Comparison of measures, and diagonal intersections -/
+
+/-- Two different measures of a point are comparable (from `coherent`). -/
+theorem belowM_or_belowM {w : S.Pt} {U U' : Ultrafilter S.Pt} (hU : U ∈ S.meas w)
+    (hU' : U' ∈ S.meas w) (hne : U ≠ U') : S.BelowM U U' ∨ S.BelowM U' U := by
+  by_contra h
+  simp only [not_or, BelowM, not_forall] at h
+  obtain ⟨⟨X, hX, hX'⟩, ⟨X', hX'm, hX''⟩⟩ := h
+  rcases S.coherent w U hU U' hU' hne X hX X' hX'm with h | h
+  · exact hX' h
+  · exact hX'' h
+
+/-- The limit property in the vocabulary of this file. -/
+theorem limit_mem {w : S.Pt} {U U' : Ultrafilter S.Pt} (hU : U ∈ S.meas w) (hU' : U' ∈ S.meas w)
+    (hbelow : S.BelowM U' U) {f : S.Pt → Set S.Pt} (hf : {x | f x ∈ S.F x} ∈ U) :
+    {y | {x | y ∈ f x ∧ f x ∩ S.below y ∈ S.F y} ∈ U} ∈ U' :=
+  S.limit w U hU f hf U' hU' hbelow
+
+/-- Few points lie at or below any ordinal below a nontrivial point. -/
+theorem card_crit_le_lt {w : S.Pt} (hw : (S.meas w).Nonempty) {ξ : Ordinal.{u}}
+    (hξ : ξ < S.crit w) : #{y // S.crit y ≤ ξ} < (S.crit w).card :=
+  (Cardinal.cantor _).trans (S.small w hw ξ hξ)
+
+/-- **Diagonal intersections** indexed by any type whose elements carry an ordinal rank with few
+elements of rank at most each `ξ < crit w`: `{x | ∀ i, rk i < crit x → x ∈ X i}` is in `U`.
+(From `normal` and `complete`; the form of CFG Lemma 3.30 for lower parts.) -/
+theorem diag_mem {w : S.Pt} {U : Ultrafilter S.Pt} (hU : U ∈ S.meas w) {ι : Type u}
+    (rk : ι → Ordinal.{u}) (hsmall : ∀ ξ < S.crit w, #{i // rk i ≤ ξ} < (S.crit w).card)
+    (X : ι → Set S.Pt) (hX : ∀ i, rk i < S.crit w → X i ∈ U) :
+    {x | ∀ i, rk i < S.crit x → x ∈ X i} ∈ U := by
+  have hc := S.complete w U hU
+  let A : Ordinal.{u} → Set S.Pt := fun ξ => ⋂ i : {i // rk i ≤ ξ}, X i
+  have hA : ∀ ξ < S.crit w, A ξ ∈ U := fun ξ hξ =>
+    (Filter.cardinal_iInter_mem (hsmall ξ hξ)).mpr fun i => hX i (lt_of_le_of_lt i.2 hξ)
+  refine Filter.mem_of_superset (S.normal w U hU A hA) fun x hx i hi => ?_
+  exact Set.mem_iInter.mp (hx (rk i) hi) ⟨i, le_rfl⟩
+
+/-- Diagonal intersections indexed by points. -/
+theorem diag_pt_mem {w : S.Pt} {U : Ultrafilter S.Pt} (hU : U ∈ S.meas w)
+    (X : S.Pt → Set S.Pt) (hX : ∀ y, S.crit y < S.crit w → X y ∈ U) :
+    {x | ∀ y, S.crit y < S.crit x → x ∈ X y} ∈ U :=
+  diag_mem hU S.crit (fun _ hξ => card_crit_le_lt ⟨U, hU⟩ hξ) X hX
+
+/-- **The union trick.** For a small-ranked family of sets `A i` there is a measure-one set `B`
+such that a point of `B` lying in some `A i` of smaller rank certifies that `A i` lies in some
+measure of `w`. (Take `B = ⋃_U {x | ∀ i, rk i < crit x → x ∈ A i → A i ∈ U}`.) -/
+theorem exists_large_of_diag {w : S.Pt} {ι : Type u} (rk : ι → Ordinal.{u})
+    (hsmall : ∀ ξ < S.crit w, #{i // rk i ≤ ξ} < (S.crit w).card) (A : ι → Set S.Pt) :
+    ∃ B ∈ S.F w, ∀ x ∈ B, ∀ i, rk i < S.crit x → x ∈ A i → ∃ U ∈ S.meas w, A i ∈ U := by
+  classical
+  let BU : Ultrafilter S.Pt → Set S.Pt :=
+    fun U => {x | ∀ i, rk i < S.crit x → x ∈ A i → A i ∈ U}
+  refine ⟨⋃ U ∈ S.meas w, BU U, fun U hU => ?_, ?_⟩
+  · refine Filter.mem_of_superset ?_ (Set.subset_biUnion_of_mem (u := BU) hU)
+    refine Filter.mem_of_superset (diag_mem hU rk hsmall (fun i => {x | x ∈ A i → A i ∈ U})
+      fun i _ => ?_) fun x hx i hi hxi => hx i hi hxi
+    by_cases h : A i ∈ U
+    · exact Filter.mem_of_superset Filter.univ_mem fun _ _ _ => h
+    · exact Filter.mem_of_superset (Ultrafilter.compl_mem_iff_notMem.mpr h)
+        fun x hx hxA => absurd hxA hx
+  · intro x hx i hi hxi
+    obtain ⟨U, hU, hxU⟩ := Set.mem_iUnion₂.mp hx
+    exact ⟨U, hU, hxU i hi hxi⟩
 
 end MeasureSystem
 
