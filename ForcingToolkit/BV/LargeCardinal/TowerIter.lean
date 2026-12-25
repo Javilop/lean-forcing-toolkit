@@ -16,8 +16,10 @@ Eskew's Lemma 2.9 (Erdős #739 paper v2, Javilop/erdos-739-chromatic-interpolati
 * `IterLift.lift`: then `Ĝ * K̂` is a `TowerLift` for `A.iter` (the product of the two
   lifts, closed upwards).
 
+* `E29.of_iter`: a `TowerFactor` for the first step and an `IterLift` over it give `E29`.
+
 What remains of Eskew 2.9 is to build `K̂` (master conditions from `(κ,λ)`-niceness, as in
-BZ's `OrderName.generic_master`, and `λ` dense sets) and the first lift `G` for
+BZ's `OrderName.generic_master`, and `λ` dense sets) and the first factor for
 `j(R(m,κ)) = R(m,λ)`.
 
 ## Search record (25 Dec 2026, before writing)
@@ -220,5 +222,13 @@ def lift : TowerLift A.iter T 𝒯 (fun c => (π₁ c, π₂ c)) where
   generic := K.lift_generic
 
 end IterLift
+
+/-- Eskew 2.9 in two steps: a tower factor for the first forcing (when `T` is `j(P)` itself,
+e.g. `j(R(m,κ)) = R(m,λ)`) and a second-step filter built over it give the conclusion `E29`
+for the two-step iteration. -/
+theorem E29.of_iter {π₁ : C → P} {A : OrderName R C'} {π₂ : C → C'}
+    (F : TowerFactor R T 𝒯 π₁) (K : IterLift F.lift A π₂) :
+    E29 A.iter T 𝒯 (fun c => (π₁ c, π₂ c)) :=
+  ⟨K.lift⟩
 
 end ForcingToolkit.BV
