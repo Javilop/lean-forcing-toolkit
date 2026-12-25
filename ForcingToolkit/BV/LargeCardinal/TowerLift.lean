@@ -17,6 +17,8 @@ Javilop/erdos-739-chromatic-interpolation@fc32105, §5) provides.
   BZ's `LiftFilter` lemmas, re-proved for the direct limit.
 * `TowerLift.toLiftHom`, `TowerLift.forcedCentered`: a tower lift gives the Boolean values
   `b_Ẋ` of Lemma `gap`, hence the centered ideal `C(κ)` when the quotient is centered.
+* `Tower.crit`, `Tower.critRep`, `Tower.critRep_avoids`: the representative `y ↦ ot y` of `κ`
+  at stage `κ` avoids small sets, so `TowerLift.forcedCentered_crit` needs no choice of `e`.
 * `TowerFactor`, `TowerFactor.lift`: BZ's `Factor` for towers. A map from `T` to `j(P)`
   that is monotone, below the master conditions and onto a dense cone gives a tower lift;
   this is the form in which Eskew 2.9 is to be proved (the statement `E29`).
@@ -271,6 +273,80 @@ def TowerLift.toLiftHom {X : Type u} [Preorder C] {𝒯 : Tower κ l}
         rw [inter_eq_left.2 hb] at hm
         exact hm))
 
+namespace Tower
+
+variable (𝒯 : Tower κ l)
+
+theorem type_Iio (q : Points l) :
+    Ordinal.type (α := ↥(Iio q)) (· < ·) = Ordinal.typein (α := Points l) (· < ·) q := by
+  refine Eq.trans ?_ (Ordinal.type_subrel _ _)
+  exact RelIso.ordinalType_congr
+    { toFun := fun z => ⟨z.1, z.2⟩
+      invFun := fun z => ⟨z.1, z.2⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl
+      map_rel_iff' := Iff.rfl }
+
+/-- The point `κ` of `Points l`. -/
+def crit : Points l :=
+  Ordinal.enum (α := Points l) (· < ·)
+    ⟨κ.ord, by rw [Ordinal.type_toType]; exact ord_lt_ord.2 𝒯.lt⟩
+
+theorem typein_crit : Ordinal.typein (α := Points l) (· < ·) 𝒯.crit = κ.ord :=
+  Ordinal.typein_enum _ _
+
+include 𝒯 in
+/-- The representative of `κ` at stage `κ`: the order type of the sample (`κ = [y ↦ ot y]`). -/
+def critRep (y : Set (Points l)) : Points κ :=
+  if h : Ordinal.type (α := ↥y) (· < ·) < κ.ord then
+    Ordinal.enum (α := Points κ) (· < ·)
+      ⟨Ordinal.type (α := ↥y) (· < ·), by rw [Ordinal.type_toType]; exact h⟩
+  else
+    Ordinal.enum (α := Points κ) (· < ·)
+      ⟨0, by rw [Ordinal.type_toType]; exact ord_pos.2 (aleph0_pos.trans 𝒯.uncountable)⟩
+
+/-- Samples at stage `κ` have order type above any `o < κ`: they contain its first `o + 1`
+points, by fineness and `κ`-completeness. -/
+theorem large_type (o : Ordinal.{u}) (ho : o < κ.ord) :
+    ∀ᶠ y in (𝒯.measure 𝒯.crit : Filter (Set (Points l))),
+      o < Ordinal.type (α := ↥(y : Set (Points l))) (· < ·) := by
+  have hs : Order.succ o < κ.ord := (isSuccLimit_ord 𝒯.uncountable.le).succ_lt ho
+  have hl : Order.succ o < Ordinal.type (α := Points l) (· < ·) := by
+    rw [Ordinal.type_toType]
+    exact hs.trans (ord_lt_ord.2 𝒯.lt)
+  set q₀ := Ordinal.enum (α := Points l) (· < ·) ⟨_, hl⟩ with hq₀
+  have htq : Ordinal.typein (α := Points l) (· < ·) q₀ = Order.succ o :=
+    Ordinal.typein_enum _ _
+  have hqc : q₀ < 𝒯.crit := by
+    rw [← Ordinal.typein_lt_typein (α := Points l) (· < ·), htq, typein_crit]
+    exact hs
+  have hcard : #(Iio q₀) < κ := by
+    have e := Ordinal.card_typein (r := (· < · : Points l → Points l → Prop)) q₀
+    rw [htq] at e
+    rw [show #(Iio q₀) = #{ y // y < q₀ } from rfl, ← e]
+    exact lt_ord.1 hs
+  have hall := all_ae (𝒯.complete 𝒯.crit) hcard (p := fun z y => z.1 ∈ y)
+    (fun z => 𝒯.fine _ _ (lt_trans z.2 hqc))
+  refine hall.mono fun y hy => ?_
+  have hsub : Iio q₀ ⊆ y := fun z hz => hy ⟨z, hz⟩
+  calc o < Order.succ o := Order.lt_succ o
+    _ = Ordinal.type (α := ↥(Iio q₀)) (· < ·) := by rw [type_Iio, htq]
+    _ ≤ _ := type_mono hsub
+
+/-- The representative of `κ` avoids every set of size `< κ` almost everywhere. -/
+theorem critRep_avoids (s : Set (Points κ)) (hs : #s < κ) :
+    ∀ᶠ y in (𝒯.measure 𝒯.crit : Filter (Set (Points l))), 𝒯.critRep y ∉ s := by
+  have h := all_ae (𝒯.complete 𝒯.crit) hs
+    (p := fun ξ y => Ordinal.typein (α := Points κ) (· < ·) ξ.1 <
+      Ordinal.type (α := ↥(y : Set (Points l))) (· < ·))
+    (fun ξ => 𝒯.large_type _ (Ordinal.typein_lt_self ξ.1))
+  refine (h.and (𝒯.small 𝒯.crit)).mono fun y ⟨hy, hsm⟩ hmem => ?_
+  have e := hy ⟨_, hmem⟩
+  simp only [critRep, hsm, ↓reduceDIte, Ordinal.typein_enum] at e
+  exact lt_irrefl _ e
+
+end Tower
+
 /-- The last step of Lemma `gap` for towers: a tower lift over `R × C`, with `C` covered by
 `κ` centered families, forces `C(κ)` for the derived ideal. -/
 theorem TowerLift.forcedCentered {X : Type u} [Preorder C] [Nonempty C] {𝒯 : Tower κ l}
@@ -281,6 +357,15 @@ theorem TowerLift.forcedCentered {X : Type u} [Preorder C] [Nonempty C] {𝒯 : 
     (hcen : ∀ ξ (s : Finset C), s.Nonempty → (↑s : Set C) ⊆ F ξ → ∃ d, ∀ c ∈ s, d ≤ c) :
     ForcedCenteredIdeal R κ X (G.toLiftHom γ e he).null :=
   (G.toLiftHom γ e he).forcedCentered 𝒯.uncountable.le F hcov hcen
+
+/-- `TowerLift.forcedCentered` with the canonical representative of `κ` at stage `κ`: the
+ideal on `κ` (as `Points κ`, Layer 1's index type) of Lemma `gap`. -/
+theorem TowerLift.forcedCentered_crit [Preorder C] [Nonempty C] {𝒯 : Tower κ l}
+    (G : TowerLift R (pairOrder R C) 𝒯 Prod.fst)
+    (F : Points κ → Set C) (hcov : ∀ c, ∃ ξ, c ∈ F ξ)
+    (hcen : ∀ ξ (s : Finset C), s.Nonempty → (↑s : Set C) ⊆ F ξ → ∃ d, ∀ c ∈ s, d ≤ c) :
+    ForcedCenteredIdeal R κ (Points κ) (G.toLiftHom 𝒯.crit 𝒯.critRep 𝒯.critRep_avoids).null :=
+  G.forcedCentered _ _ _ F hcov hcen
 
 /-- BZ's `Factor` for towers: a monotone map from `T` to `j(P)` below the master
 conditions `j(π c)` and onto a dense cone. -/
