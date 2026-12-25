@@ -61,6 +61,8 @@ Written in BZ's Boolean-valued forcing language (`Frame`, `Truth`, `SubName`, `L
 
 * `Huge`: huge cardinals in measure form over BZ samples (`Huge κ l`, `Huge.ofMeasure`), `<l`-supercompactness
   (`scBelow`), inaccessibility of both cardinals, and `TwoHuge.toHuge` from BZ's two-huge hypothesis.
+* `Tower`: almost-huge towers in measure form (`Tower κ l`, `AlmostHuge`; Kanamori 24.11, Eskew 2.7), `Huge.tower`
+  (a huge cardinal is almost huge with the same target), and the derived normal measure `Huge.normal`.
 * `Centered`: centered sets and `μ`-centered frames (`CenteredBy`), antichain bound
   `CenteredBy.chainBound`, cardinal preservation `CenteredBy.preserves` (via BZ `chain_preserves`),
   and `CenteredIdealOn κ X`, the property `C(κ)` of the #739 paper (§3) on a ground type.
