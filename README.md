@@ -46,8 +46,14 @@ projection `p ↦ (p.restrict t, p.sub)` for `t ≤ lab c` (`Cond.exists_le_rest
 
 `R(m,l)` as a forcing `Frame` of supercompact-galvin (`frame`): for Mahlo `l` and regular `m`,
 `chainBound`, `keepsRegular`, `preserves_of_lt` (cardinals `≥ l`); `directedBelow`,
-`closedBelow`, `distributes`, `preserves_of_le` (cardinals `≤ m`); and the product projection
-as a `Projects` statement (`projects_pair`).
+`closedBelow`, `distributes`, `preserves_of_le` (cardinals `≤ m`); `R(m,l)` forces `l = m⁺`
+(`not_preserves`, `forces_eq_succ`, from the root collapses `exists_onto_root`); and the product
+projection as a `Projects` statement (`projects_pair`).
+
+### `ForcingToolkit.BV.Collapse.Root`
+
+One-position extensions (`Cond.single`, `Cond.exists_le_val_eq`) and the root positions
+`([], b, i, ξ)` that carry the generic functions `m → b` (`rootPos`, `Cond.exists_rootPos_free`).
 
 ### `ForcingToolkit.BV.LargeCardinal` (WP-A; over SerafimBatzoglou/supercompact-galvin@e1705c5)
 
