@@ -11,7 +11,7 @@ The toolkit is a monorepo with one Lake package per sub-directory, because the b
 
 | Package | Toolchain | Built on | Contents |
 |---|---|---|---|
-| `ForcingToolkit/CTM` | Lean 4.37.0-rc1 | DRMacIver/topology-by-example | countable transitive model pieces (reals and dimension inside models) |
+| `ForcingToolkit/CTM` | Lean 4.37.0-rc1 | DRMacIver/topology-by-example | countable transitive model pieces (reals and dimension inside models). First module: `ForcingToolkitCTM.Hausdorff.DyadicCode` (Hausdorff dimension through dyadic codes); see `ForcingToolkit/CTM/README.md` |
 | `ForcingToolkit/BV` | Lean 4.36.0 | supercompact-galvin, formal-papers PaperLib, zfc-forcing-lean | large-cardinal, Radin and collapse pieces |
 
 ## Rule for adding a module

@@ -1,0 +1,8 @@
+import ForcingToolkitCTM
+#print axioms ForcingToolkit.DyadicCode.code_of_dimH_lt_line
+#print axioms ForcingToolkit.DyadicCode.code_of_dimH_lt_plane
+#print axioms ForcingToolkit.DyadicCode.code_of_measure_zero
+#print axioms ForcingToolkit.DyadicCode.dimH_limsup_le
+#print axioms ForcingToolkit.DyadicCode.dimH_line_code_le
+#print axioms ForcingToolkit.DyadicCode.dimH_plane_code_le
+#print axioms Papers.arxiv_2306_00847.hausdorffMeasure_limsup_eq_zero_of_summable_diam

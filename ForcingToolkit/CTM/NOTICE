@@ -1,0 +1,9 @@
+ForcingToolkitCTM
+Copyright 2026 the lean-forcing-toolkit contributors. Licensed under the Apache License 2.0.
+
+This package contains a vendored copy of one declaration from
+google-deepmind/formal-papers-2023 (commit b88130070ffb844bc77a5c0ce553e87c8954dea7,
+arxiv/2306.00847/Papers/arxiv_2306_00847/HausdorffCantelli.lean), licensed under the
+Apache License 2.0. It is an AI-generated Lean formalisation adapted from Taehyeong Kim,
+"On a Kurzweil type theorem via ubiquity", arXiv:2306.00847v2 (paper licensed CC BY 4.0).
+File: ForcingToolkitCTM/Vendor/HausdorffCantelli.lean.

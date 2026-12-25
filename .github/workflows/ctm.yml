@@ -1,0 +1,35 @@
+name: "CTM package (Lean 4.37.0-rc1): build, axioms, fresh kernel replay"
+'on':
+  push:
+    branches: [main]
+    paths:
+      - 'ForcingToolkit/CTM/**'
+      - '.github/workflows/ctm.yml'
+  pull_request:
+    paths:
+      - 'ForcingToolkit/CTM/**'
+      - '.github/workflows/ctm.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ctm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      LEAN_NUM_THREADS: 2
+    defaults:
+      run:
+        working-directory: ForcingToolkit/CTM
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: bash ci/install-lean.sh
+      - run: bash ci/check.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: ctm-logs
+          path: ForcingToolkit/CTM/logs/*.txt
+          if-no-files-found: warn
